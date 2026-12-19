@@ -12,7 +12,7 @@ import requests
 import streamlit as st
 import streamlit.components.v1 as components
 import torch
-from PIL import Image
+from PIL import Image, ImageFilter
 from transformers import VideoMAEForVideoClassification, VideoMAEImageProcessor
 
 # ---------------------------------------------------------------------------
@@ -139,8 +139,23 @@ def load_model_and_processor(model_id: str):
 
 @st.cache_resource
 def load_face_cascade():
-    cascade_path = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
-    return cv2.CascadeClassifier(cascade_path)
+    try:
+        if hasattr(cv2, "CascadeClassifier") and hasattr(cv2, "data"):
+            cascade_path = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
+            clf = cv2.CascadeClassifier(cascade_path)
+            if not clf.empty():
+                return clf
+    except Exception:
+        pass
+    return None
+
+
+def _gaussian_blur_rgb(rgb_frame: np.ndarray, radius: int = 12) -> np.ndarray:
+    try:
+        k = radius * 2 + 1
+        return cv2.GaussianBlur(rgb_frame, (k, k), 0)
+    except Exception:
+        return np.array(Image.fromarray(rgb_frame).filter(ImageFilter.GaussianBlur(radius=radius)))
 
 
 def resolve_label(idx: int, config_id2label: dict) -> str:
@@ -156,26 +171,26 @@ def apply_privacy_blur(rgb_frame: np.ndarray, enabled: bool, mode: str) -> tuple
 
     out = rgb_frame.copy()
     if mode == "Full-Frame Anonymization (CCTV Mode)":
-        out = cv2.GaussianBlur(out, (35, 35), 0)
-        return out, "Full-Frame Blur Active"
+        return _gaussian_blur_rgb(out, radius=16), "Full-Frame Blur Active"
 
     # Face-only Haar cascade with automatic CCTV fallback
-    gray = cv2.cvtColor(out, cv2.COLOR_RGB2GRAY)
     cascade = load_face_cascade()
-    faces = cascade.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=4, minSize=(24, 24))
+    if cascade is not None:
+        try:
+            gray = cv2.cvtColor(out, cv2.COLOR_RGB2GRAY)
+            faces = cascade.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=4, minSize=(24, 24))
+            if len(faces) > 0:
+                for (x, y, w, h) in faces:
+                    pad_x, pad_y = int(w * 0.2), int(h * 0.2)
+                    x1, y1 = max(0, x - pad_x), max(0, y - pad_y)
+                    x2, y2 = min(out.shape[1], x + w + pad_x), min(out.shape[0], y + h + pad_y)
+                    out[y1:y2, x1:x2] = _gaussian_blur_rgb(out[y1:y2, x1:x2], radius=22)
+                return out, f"Face Blur Active ({len(faces)} face(s) anonymized)"
+        except Exception:
+            pass
 
-    if len(faces) > 0:
-        for (x, y, w, h) in faces:
-            pad_x, pad_y = int(w * 0.2), int(h * 0.2)
-            x1, y1 = max(0, x - pad_x), max(0, y - pad_y)
-            x2, y2 = min(out.shape[1], x + w + pad_x), min(out.shape[0], y + h + pad_y)
-            roi = out[y1:y2, x1:x2]
-            out[y1:y2, x1:x2] = cv2.GaussianBlur(roi, (51, 51), 0)
-        return out, f"Face Blur Active ({len(faces)} face(s) anonymized)"
-
-    # Fallback for top-down / fallen postures where frontal face isn't visible
-    out = cv2.GaussianBlur(out, (29, 29), 0)
-    return out, "Auto-Fallback Blur Active (Non-frontal posture)"
+    # Automatic fallback when frontal face isn't detected or Haar classifier is unavailable
+    return _gaussian_blur_rgb(out, radius=13), "Auto-Fallback Privacy Blur Active"
 
 
 def send_telegram_alert(
