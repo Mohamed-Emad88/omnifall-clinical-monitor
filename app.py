@@ -89,21 +89,104 @@ st.markdown(
         font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     }
 
-    .stApp {
-        background-color: #F8FAFC;
-        color: #0F172A;
+    /* Force clean Light Clinical Theme even when Streamlit Cloud defaults to Dark Mode */
+    .stApp, [data-testid="stAppViewContainer"] {
+        background-color: #F8FAFC !important;
+        color: #0F172A !important;
+    }
+
+    header[data-testid="stHeader"] {
+        background-color: #F8FAFC !important;
+        border-bottom: 1px solid #E2E8F0;
+    }
+    header[data-testid="stHeader"] * {
+        color: #334155 !important;
     }
 
     .block-container {
-        padding-top: 1.5rem;
+        padding-top: 2.2rem;
         padding-bottom: 2.5rem;
         max-width: 1320px;
     }
 
-    /* Sidebar Polish */
+    /* Sidebar Polish — explicit dark text on white background */
     section[data-testid="stSidebar"] {
-        background-color: #FFFFFF;
-        border-right: 1px solid #E2E8F0;
+        background-color: #FFFFFF !important;
+        border-right: 1px solid #E2E8F0 !important;
+    }
+    section[data-testid="stSidebar"] h1,
+    section[data-testid="stSidebar"] h2,
+    section[data-testid="stSidebar"] h3,
+    section[data-testid="stSidebar"] h4,
+    section[data-testid="stSidebar"] p,
+    section[data-testid="stSidebar"] span,
+    section[data-testid="stSidebar"] label,
+    section[data-testid="stSidebar"] div[data-testid="stMarkdownContainer"] {
+        color: #0F172A !important;
+    }
+    section[data-testid="stSidebar"] .stCaption,
+    section[data-testid="stSidebar"] small {
+        color: #475569 !important;
+    }
+    section[data-testid="stSidebar"] code {
+        background-color: #F1F5F9 !important;
+        color: #0F172A !important;
+        border: 1px solid #E2E8F0;
+        padding: 2px 6px;
+        border-radius: 5px;
+    }
+    section[data-testid="stSidebar"] button {
+        background-color: #0F172A !important;
+        color: #FFFFFF !important;
+        border: none !important;
+        border-radius: 8px !important;
+    }
+    section[data-testid="stSidebar"] button p,
+    section[data-testid="stSidebar"] button span {
+        color: #FFFFFF !important;
+    }
+
+    /* Main area text & widgets */
+    [data-testid="stAppViewContainer"] label,
+    [data-testid="stAppViewContainer"] .stRadio label span {
+        color: #0F172A !important;
+    }
+
+    /* File Uploader Light Styling */
+    [data-testid="stFileUploader"] section {
+        background-color: #FFFFFF !important;
+        border: 1.5px dashed #CBD5E1 !important;
+        border-radius: 12px !important;
+    }
+    [data-testid="stFileUploader"] section * {
+        color: #334155 !important;
+    }
+    [data-testid="stFileUploader"] button {
+        background-color: #F1F5F9 !important;
+        color: #0F172A !important;
+        border: 1px solid #CBD5E1 !important;
+    }
+
+    /* Primary Action Button */
+    button[kind="primary"] {
+        background-color: #2563EB !important;
+        color: #FFFFFF !important;
+        border: none !important;
+        border-radius: 10px !important;
+        font-weight: 600 !important;
+    }
+    button[kind="primary"] * {
+        color: #FFFFFF !important;
+    }
+
+    /* Info / Alert Boxes */
+    [data-testid="stAlert"] {
+        background-color: #EFF6FF !important;
+        border: 1px solid #BFDBFE !important;
+        border-radius: 10px !important;
+    }
+    [data-testid="stAlert"] * {
+        color: #1E3A8A !important;
     }
 
     /* Top Header Card */
@@ -125,11 +208,11 @@ st.markdown(
         font-weight: 700;
         margin: 0;
         letter-spacing: -0.02em;
-        color: #FFFFFF;
+        color: #FFFFFF !important;
     }
     .hero-subtitle {
         font-size: 0.9rem;
-        color: #CBD5E1;
+        color: #CBD5E1 !important;
         margin: 0.3rem 0 0 0;
     }
     .badge-row {
@@ -138,10 +221,10 @@ st.markdown(
         flex-wrap: wrap;
     }
     .tech-badge {
-        background: rgba(255, 255, 255, 0.1);
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        color: #E2E8F0;
-        padding: 0.3rem 0.7rem;
+        background: rgba(255, 255, 255, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        color: #F1F5F9 !important;
+        padding: 0.3rem 0.75rem;
         border-radius: 999px;
         font-size: 0.76rem;
         font-weight: 600;
