@@ -390,26 +390,19 @@ def load_face_cascade():
     return None
 
 
-def _pixelate_rgb(rgb_frame: np.ndarray, blocks: int = 10) -> np.ndarray:
+def _pixelate_rgb(rgb_frame: np.ndarray, blocks: int = 48) -> np.ndarray:
     h, w = rgb_frame.shape[:2]
     if h == 0 or w == 0:
         return rgb_frame
     small_w = max(1, min(w, blocks))
     small_h = max(1, min(h, int(round(blocks * (h / w)))))
     try:
-        small = cv2.resize(rgb_frame, (small_w, small_h), interpolation=cv2.INTER_LINEAR)
+        small = cv2.resize(rgb_frame, (small_w, small_h), interpolation=cv2.INTER_AREA)
         return cv2.resize(small, (w, h), interpolation=cv2.INTER_NEAREST)
     except Exception:
         pil_img = Image.fromarray(rgb_frame)
         small = pil_img.resize((small_w, small_h), resample=Image.BILINEAR)
         return np.array(small.resize((w, h), resample=Image.NEAREST))
-
-
-def resolve_label(idx: int, config_id2label: dict) -> str:
-    raw = config_id2label.get(idx) or config_id2label.get(str(idx))
-    if raw and not str(raw).startswith("LABEL_"):
-        return str(raw)
-    return OMNIFALL_ID2LABEL.get(idx, f"class_{idx}")
 
 
 def apply_privacy_blur(rgb_frame: np.ndarray, enabled: bool, mode: str) -> tuple[np.ndarray, str]:
@@ -418,7 +411,7 @@ def apply_privacy_blur(rgb_frame: np.ndarray, enabled: bool, mode: str) -> tuple
 
     out = rgb_frame.copy()
     if mode == "Full-Frame Anonymization (CCTV Mode)":
-        return _pixelate_rgb(out, blocks=20), "Full-Frame Pixelation Active"
+        return _pixelate_rgb(out, blocks=48), "Full-Frame Pixelation Active"
 
     cascade = load_face_cascade()
     if cascade is not None:
@@ -435,7 +428,7 @@ def apply_privacy_blur(rgb_frame: np.ndarray, enabled: bool, mode: str) -> tuple
         except Exception:
             pass
 
-    return _pixelate_rgb(out, blocks=20), "Auto-Fallback Privacy Pixelation Active"
+    return _pixelate_rgb(out, blocks=48), "Auto-Fallback Privacy Pixelation Active"
 
 
 
