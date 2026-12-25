@@ -403,6 +403,12 @@ def _pixelate_rgb(rgb_frame: np.ndarray, blocks: int = 48) -> np.ndarray:
         pil_img = Image.fromarray(rgb_frame)
         small = pil_img.resize((small_w, small_h), resample=Image.BILINEAR)
         return np.array(small.resize((w, h), resample=Image.NEAREST))
+        
+def resolve_label(idx: int, config_id2label: dict) -> str:
+    raw = config_id2label.get(idx) or config_id2label.get(str(idx))
+    if raw and not str(raw).startswith("LABEL_"):
+        return str(raw)
+    return OMNIFALL_ID2LABEL.get(idx, f"class_{idx}")
 
 
 def apply_privacy_blur(rgb_frame: np.ndarray, enabled: bool, mode: str) -> tuple[np.ndarray, str]:
