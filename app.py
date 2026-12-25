@@ -390,12 +390,19 @@ def load_face_cascade():
     return None
 
 
-def _gaussian_blur_rgb(rgb_frame: np.ndarray, radius: int = 12) -> np.ndarray:
+def _pixelate_rgb(rgb_frame: np.ndarray, blocks: int = 10) -> np.ndarray:
+    h, w = rgb_frame.shape[:2]
+    if h == 0 or w == 0:
+        return rgb_frame
+    small_w = max(1, min(w, blocks))
+    small_h = max(1, min(h, int(round(blocks * (h / w)))))
     try:
-        k = radius * 2 + 1
-        return cv2.GaussianBlur(rgb_frame, (k, k), 0)
+        small = cv2.resize(rgb_frame, (small_w, small_h), interpolation=cv2.INTER_LINEAR)
+        return cv2.resize(small, (w, h), interpolation=cv2.INTER_NEAREST)
     except Exception:
-        return np.array(Image.fromarray(rgb_frame).filter(ImageFilter.GaussianBlur(radius=radius)))
+        pil_img = Image.fromarray(rgb_frame)
+        small = pil_img.resize((small_w, small_h), resample=Image.BILINEAR)
+        return np.array(small.resize((w, h), resample=Image.NEAREST))
 
 
 def resolve_label(idx: int, config_id2label: dict) -> str:
@@ -407,11 +414,11 @@ def resolve_label(idx: int, config_id2label: dict) -> str:
 
 def apply_privacy_blur(rgb_frame: np.ndarray, enabled: bool, mode: str) -> tuple[np.ndarray, str]:
     if not enabled:
-        return rgb_frame.copy(), "Raw Feed (Privacy Blur Off)"
+        return rgb_frame.copy(), "Raw Feed (Privacy Mode Off)"
 
     out = rgb_frame.copy()
     if mode == "Full-Frame Anonymization (CCTV Mode)":
-        return _gaussian_blur_rgb(out, radius=16), "Full-Frame Blur Active"
+        return _pixelate_rgb(out, blocks=20), "Full-Frame Pixelation Active"
 
     cascade = load_face_cascade()
     if cascade is not None:
@@ -423,12 +430,13 @@ def apply_privacy_blur(rgb_frame: np.ndarray, enabled: bool, mode: str) -> tuple
                     pad_x, pad_y = int(w * 0.2), int(h * 0.2)
                     x1, y1 = max(0, x - pad_x), max(0, y - pad_y)
                     x2, y2 = min(out.shape[1], x + w + pad_x), min(out.shape[0], y + h + pad_y)
-                    out[y1:y2, x1:x2] = _gaussian_blur_rgb(out[y1:y2, x1:x2], radius=22)
-                return out, f"Face Blur Active ({len(faces)} face(s) anonymized)"
+                    out[y1:y2, x1:x2] = _pixelate_rgb(out[y1:y2, x1:x2], blocks=8)
+                return out, f"Face Pixelation Active ({len(faces)} face(s) anonymized)"
         except Exception:
             pass
 
-    return _gaussian_blur_rgb(out, radius=13), "Auto-Fallback Privacy Blur Active"
+    return _pixelate_rgb(out, blocks=20), "Auto-Fallback Privacy Pixelation Active"
+
 
 
 def send_telegram_alert(
